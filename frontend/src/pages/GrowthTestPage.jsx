@@ -28,6 +28,7 @@ import {
   YAxis,
 } from 'recharts'
 import { predictTimeSeries } from '../api/predict'
+import { createRecord } from '../api/records'
 import TomatoCanvas from '../components/TomatoCanvas.jsx'
 import TopNav from '../components/TopNav.jsx'
 import CollapsibleGroup from '../components/CollapsibleGroup.jsx'
@@ -208,6 +209,7 @@ export default function GrowthTestPage() {
   const [compareOpen, setCompareOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(null)
   const [advisorOpen, setAdvisorOpen] = useState(false)
+  const userId = localStorage.getItem('userId')
 
   useEffect(() => {
     document.body.classList.add('theme-dark')
@@ -349,6 +351,16 @@ export default function GrowthTestPage() {
         throw new Error('Invalid growth response format.')
       }
       setResult(response)
+      if (userId) {
+        const finalPrediction = response.predictions.at(-1)
+        await createRecord({
+          userId: parseInt(userId, 10),
+          recordType: 'timeseries',
+          input: payload,
+          output: response,
+          summaryValue: finalPrediction?.plant_height_cm ?? null,
+        })
+      }
       findBestGrowth(form, response)
     } catch (e) {
       setError(e.message || 'Growth forecast failed.')
